@@ -44,25 +44,26 @@ app.use("/api/auth", authRoutes);
 app.get("/api/health", async (req, res) => {
     try {
         debug("Checking database connection");
-        const { data, error } = await supabase
+
+        // Check table reachability without requiring an election with id 1.
+        const { error } = await supabase
             .from("elections")
-            .select("id, status")
-            .eq("id", 1)
-            .single();
+            .select("id")
+            .limit(1);
 
         if (error) throw error;
 
         return res.status(200).json({
             success: true,
             message: "Election backend and database are connected.",
-            database: "connected",
-            electionStatus: data.status
+            database: "connected"
         });
     } catch (error) {
         console.error("[DATABASE ERROR]", error.message);
         return res.status(503).json({
             success: false,
-            message: "Database connection failed. Check the Supabase configuration and elections table."
+            message: "Database connection failed. Check the Supabase URL, secret key, elections table, and RLS policies.",
+            code: error.code || undefined
         });
     }
 });
